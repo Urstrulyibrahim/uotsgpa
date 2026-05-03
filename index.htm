@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UoT Nowshera SGPA Calculator | By Ibrahim</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --dark: #2b2d42;
+            --light: #f8f9fa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            min-height: 100vh;
+            padding: 40px 20px; /* Allows smooth scrolling */
+            color: var(--dark);
+        }
+
+        .app-container {
+            background: rgba(255, 255, 255, 0.95);
+            width: 100%;
+            max-width: 700px;
+            margin: 0 auto;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            position: relative;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 26px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #6c757d;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .labels {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--dark);
+            padding: 0 10px;
+        }
+
+        .labels span:nth-child(1) { flex: 2; }
+        .labels span:nth-child(2) { flex: 1.2; text-align: center; }
+        .labels span:nth-child(3) { flex: 1.2; text-align: center; }
+        .labels span:nth-child(4) { width: 40px; }
+
+        #subject-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .subject-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            font-size: 14px;
+            transition: all 0.3s;
+            outline: none;
+            background: var(--light);
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+        }
+
+        .subj-name { flex: 2; font-weight: 600; color: #444;}
+        .subj-gpa { flex: 1.2; text-align: center; }
+        .subj-credits { flex: 1.2; text-align: center; }
+
+        .btn-delete {
+            background: #ffe3e3;
+            color: var(--danger);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.2s;
+        }
+
+        .btn-delete:hover {
+            background: var(--danger);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 140px;
+        }
+
+        .btn-add {
+            background: var(--light);
+            color: var(--primary);
+            border: 2px dashed var(--primary);
+        }
+
+        .btn-scan {
+            background: var(--dark);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-calc {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 15px rgba(67, 97, 238, 0.3);
+            flex-basis: 100%;
+        }
+
+        .btn-calc:hover, .btn-scan:hover {
+            transform: translateY(-2px);
+        }
+
+        .results-card {
+            background: var(--light);
+            border-radius: 16px;
+            padding: 25px;
+            text-align: center;
+            display: none;
+            border: 2px solid #e9ecef;
+        }
+
+        .results-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 15px;
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .stat-box strong {
+            display: block;
+            font-size: 20px;
+            color: var(--dark);
+            margin-top: 5px;
+        }
+
+        .final-sgpa {
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+
+        #loading-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.95);
+            border-radius: 24px;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 13px;
+            color: #888;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        footer strong { color: var(--primary); }
+
+        @media (max-width: 500px) {
+            .app-container { padding: 25px 15px; }
+            .labels { display: none; }
+            .subject-row { flex-wrap: wrap; background: #f8f9fa; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
+            .subj-name { width: 100%; flex: none; margin-bottom: 10px; }
+            .subj-gpa, .subj-credits { flex: 1; }
+            .controls { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <div id="loading-overlay">
+            <div class="spinner"></div>
+            <h3 style="color: var(--primary);">Scanning Timetable...</h3>
+            <p style="font-size: 12px; color: #555;">Reading subjects & credit hours.</p>
+        </div>
+
+        <header>
+            <h1>UoT Nowshera SGPA Calculator</h1>
+            <p>Universal Calculator for All Departments</p>
+        </header>
+
+        <div class="labels">
+            <span>Subject Name</span>
+            <span>Earned GPA (0-4)</span>
+            <span>Credit Hours</span>
+            <span></span>
+        </div>
+
+        <div id="subject-list">
+            </div>
+
+        <div class="controls">
+            <button class="btn-add" onclick="addSubject()">+ Add Subject</button>
+            <input type="file" id="image-upload" accept="image/*" style="display: none;" onchange="processImage(event)">
+            <button class="btn-scan" onclick="document.getElementById('image-upload').click()">📸 Auto-Fill Timetable</button>
+            <button class="btn-calc" onclick="calculateSGPA()">Calculate SGPA</button>
+        </div>
+
+        <div id="results" class="results-card">
+            <div class="results-stats">
+                <div class="stat-box">Total Credits<strong id="res-credits">0</strong></div>
+                <div class="stat-box">Grade Points<strong id="res-points">0.00</strong></div>
+            </div>
+            <div class="final-sgpa" id="res-sgpa">0.00</div>
+            <div class="gpa-message" id="res-msg">Let's see those grades!</div>
+        </div>
+
+        <footer>
+            &copy; 2026 Developed & Designed by <strong>Ibrahim Malik</strong> <br>
+            For the students of UoT Nowshera
+        </footer>
+    </div>
+
+    <script>
+        // Start with 4 completely blank rows
+        window.onload = () => { 
+            for(let i=0; i<4; i++) {
+                addSubject();
+            }
+        };
+
+        // If data is passed in (like from the scanner), it fills the values. Otherwise, it's blank.
+        function addSubject(name = '', gpa = '', credits = '') {
+            const list = document.getElementById('subject-list');
+            const row = document.createElement('div');
+            row.className = 'subject-row';
+            row.innerHTML = `
+                <input type="text" placeholder="e.g. Calculus" class="subj-name" value="${name}">
+                <input type="number" placeholder="GPA (0-4)" class="subj-gpa" min="0" max="4" step="0.01" value="${gpa}">
+                <input type="number" placeholder="Credits" class="subj-credits" min="1" max="6" value="${credits}">
+                <button class="btn-delete" onclick="this.parentElement.remove()" title="Remove">×</button>
+            `;
+            list.appendChild(row);
+        }
+
+        function calculateSGPA() {
+            const gpaInputs = document.querySelectorAll('.subj-gpa');
+            const creditInputs = document.querySelectorAll('.subj-credits');
+            
+            let totalPoints = 0, totalCredits = 0, isValid = false;
+
+            for (let i = 0; i < gpaInputs.length; i++) {
+                const gpa = parseFloat(gpaInputs[i].value);
+                const credits = parseFloat(creditInputs[i].value);
+
+                if (!isNaN(gpa) && !isNaN(credits)) {
+                    const validGPA = gpa > 4.0 ? 4.0 : (gpa < 0 ? 0 : gpa);
+                    totalCredits += credits;
+                    totalPoints += (validGPA * credits);
+                    isValid = true;
+                }
+            }
+
+            if (!isValid || totalCredits === 0) return alert("Bro, enter valid subjects, GPA, and Credit Hours first!");
+
+            const sgpa = (totalPoints / totalCredits).toFixed(2);
+            const resultsCard = document.getElementById('results');
+            const sgpaElement = document.getElementById('res-sgpa');
+            const msgElement = document.getElementById('res-msg');
+
+            resultsCard.style.display = 'block';
+            document.getElementById('res-credits').innerText = totalCredits;
+            document.getElementById('res-points').innerText = totalPoints.toFixed(2);
+            sgpaElement.innerText = sgpa;
+
+            if (sgpa >= 3.5) {
+                sgpaElement.style.color = "#2a9d8f"; 
+                msgElement.innerText = "Exceptional work! You're crushing it! 🔥";
+                msgElement.style.color = "#2a9d8f";
+            } else if (sgpa >= 3.0) {
+                sgpaElement.style.color = "#4361ee"; 
+                msgElement.innerText = "Solid performance! Keep it up! 🚀";
+                msgElement.style.color = "#4361ee";
+            } else if (sgpa >= 2.0) {
+                sgpaElement.style.color = "#f4a261"; 
+                msgElement.innerText = "You passed, but let's push harder! 💪";
+                msgElement.style.color = "#f4a261";
+            } else {
+                sgpaElement.style.color = "#e63946"; 
+                msgElement.innerText = "Academic Warning. Time to lock in! 📚";
+                msgElement.style.color = "#e63946";
+            }
+        }
+
+        // --- CUSTOM UoT TIMETABLE SCANNER ---
+        async function processImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const overlay = document.getElementById('loading-overlay');
+            overlay.style.display = 'flex';
+
+            try {
+                const result = await Tesseract.recognize(file, 'eng');
+                const text = result.data.text;
+                const lines = text.split('\n');
+                let foundSubjects = 0;
+
+                // Clear the default blank rows so we don't have a huge messy list
+                document.getElementById('subject-list').innerHTML = '';
+
+                // UoT Specific Ignore list (Days, Time, non-credit)
+                const ignoreWords = /(non credit|monday|tuesday|wednesday|thursday|friday|saturday|sunday|total|contact|time table)/i;
+                
+                // Looking for course codes (e.g. CET-254) or common academic terms
+                const courseCodePattern = /[A-Z]{2,4}-\d{3}/;
+                const subjectKeywords = /(theory|lab|engineering|technology|principles|drawing|surveying|economics|calculus|physics)/i;
+
+                lines.forEach(line => {
+                    let cleanLine = line.trim();
+
+                    if (cleanLine.length < 5 || ignoreWords.test(cleanLine)) return;
+
+                    // If the line looks like an entry from the bottom Course Summary table
+                    if (courseCodePattern.test(cleanLine) || subjectKeywords.test(cleanLine)) {
+                        
+                        // Grab numbers to guess credit hours
+                        const numbers = cleanLine.match(/\b([1-4])\b/g);
+                        let credits = '';
+                        if (numbers && numbers.length > 0) {
+                            credits = numbers[0]; // Take the first reasonable credit number found
+                        }
+
+                        // Clean up the text to isolate just the subject title
+                        let subjectName = cleanLine
+                            .replace(courseCodePattern, '') // Remove course code like CET-254
+                            .replace(/\b([0-9])\b/g, '') // Remove isolated digits
+                            .replace(/(Engr\.|Miss|Mr\.|Dr\.).*/i, '') // Remove instructor name
+                            .replace(/[\[\]{}()\*&^%$#@!;:|,]/g, '') // Remove punctuation
+                            .trim();
+
+                        if (subjectName.length > 3) {
+                            // Add subject to the UI, leaving the GPA blank!
+                            addSubject(subjectName.substring(0, 35), '', credits);
+                            foundSubjects++;
+                        }
+                    }
+                });
+
+                // Fallback if the AI couldn't read the image properly
+                if(foundSubjects === 0) {
+                    alert("The scanner couldn't clearly read the image. It works best on screenshots of the Course Summary Table at the bottom of your timetable. Adding blank rows instead!");
+                    for(let i=0; i<4; i++) addSubject(); 
+                }
+
+            } catch (error) {
+                console.error(error);
+                alert("Scanner error. Adding blank rows so you can type them manually.");
+                for(let i=0; i<4; i++) addSubject(); 
+            } finally {
+                overlay.style.display = 'none'; 
+                event.target.value = ''; // Reset file input
+            }
+        }
+    </script>
+</body>
+</html>
